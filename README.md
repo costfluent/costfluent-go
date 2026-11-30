@@ -198,6 +198,46 @@ Error helper functions:
 - `IsServerError(err)` - 5xx
 - `StatusCode(err)` - returns HTTP status code
 
+## Verify a Webhook
+
+`VerifyWebhook` checks that a delivery to a webhook channel came from Costfluent and returns its
+body. Pass the body exactly as received, the request's headers and the channel's signing secret as
+Costfluent showed it, in either form a channel's secret has had. It checks every signature in
+`webhook-signature`, so a delivery signed during a secret rotation verifies with either secret,
+refuses a `webhook-timestamp` more than five minutes from now, and falls back to the legacy
+`X-Costfluent-Signature` when a delivery carries no `webhook-signature`.
+
+```go
+package main
+
+import (
+    "io"
+    "log"
+    "net/http"
+    "os"
+
+    "github.com/costfluent/costfluent-go/costfluent"
+)
+
+func main() {
+    secret := os.Getenv("COSTFLUENT_WEBHOOK_SECRET")
+    http.HandleFunc("/costfluent", func(w http.ResponseWriter, r *http.Request) {
+        body, err := io.ReadAll(r.Body)
+        if err != nil {
+            http.Error(w, "unreadable", http.StatusBadRequest)
+            return
+        }
+        event, err := costfluent.VerifyWebhook(body, r.Header, secret)
+        if err != nil {
+            http.Error(w, "unverified", http.StatusUnauthorized)
+            return
+        }
+        log.Printf("%s: %s", event.EventType, event.Subject)
+    })
+    log.Fatal(http.ListenAndServe(":8080", nil))
+}
+```
+
 ## Available Methods
 
 `costfluent/contract_test.go` checks every method below against the Public API contract.
@@ -233,9 +273,12 @@ Error helper functions:
 - `ListCostAlerts`, `ListAllCostAlerts`
 - `GetCostAlert`, `CreateCostAlert`, `UpdateCostAlert`, `DeleteCostAlert`
 - `PauseCostAlert`, `ResumeCostAlert`
+- `PreviewCostAlert`, the days an unsaved alert would have fired over past cost, which stores nothing
+- `ListCostAlertEvents`, one page of an alert's events
 
 ### Cost Reports
 - `ListCostReports`, `ListCostReportsPage`, `GetCostReport`, `CreateCostReport`, `UpdateCostReport`, `DeleteCostReport`
+- `GetCostReportData`, and `PreviewCostReport`, an unsaved definition's data, which stores nothing
 
 ### Annotations
 - `ListAnnotations`, `ListAllAnnotations`
@@ -250,6 +293,7 @@ Error helper functions:
 - `ListSegments`, `CreateSegment`, `UpdateSegment`, `DeleteSegment`
 - `ListAllocationRules`, `CreateAllocationRule`, `UpdateAllocationRule`, `ReorderAllocationRules`,
   `DeleteAllocationRule`, `GetAllocationCoverage`
+- `PreviewAllocationRule`, what an unsaved rule would move per currency and segment, which stores nothing
 
 ### Business Metrics
 - `ListBusinessMetrics`, `ListAllBusinessMetrics`
@@ -263,7 +307,7 @@ Error helper functions:
 ### Virtual Tags
 - `ListVirtualTags`, `ListAllVirtualTags`
 - `GetVirtualTag`, `CreateVirtualTag`, `UpdateVirtualTag`, `DeleteVirtualTag`
-- `ActivateVirtualTag`, `DeactivateVirtualTag`
+- `PreviewVirtualTag`, an unsaved tag's cost per value, which stores nothing
 
 ### Anomalies
 - `ListAnomalies`, `AcknowledgeAnomaly`
@@ -278,6 +322,7 @@ Error helper functions:
 - `SubmitCostEstimate` posts a planned change's estimate for a pull request or a named plan, and
   `ApplyCostEstimate` records the ids the apply gave its resources; both answer a
   `CostEstimateReceipt` with the server's planned totals, and need only `submitCostEstimates`.
+- `ListCostEstimates`, `GetCostEstimate` read an estimate's planned and measured cost.
 - `ListSavingsItemsOptions.CostEstimateID` lists the savings findings on an estimate's resources.
 
 ### Commitments
@@ -288,7 +333,12 @@ Error helper functions:
 - `GetKubernetesEfficiency`
 
 ### Cost Data
-- `QueryCostData`, `GetCostSummary`
+- `QueryCostData`, `GetCostSummary`, `GetCostForecast`, `ListDimensionValues`
+- `GetCostChange`, `ListCostMovers`: change investigation, which a plan without it refuses with 422
+  `plan_upgrade_required`
+
+### Tag Keys
+- `ListTagKeys` (organization token only)
 
 ### Exchange Rates and Billing
 - `ListExchangeRates`
