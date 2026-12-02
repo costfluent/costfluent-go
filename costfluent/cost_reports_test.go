@@ -286,7 +286,7 @@ func TestGetCostReportDataReadsTheReportsNumbers(t *testing.T) {
 	c, got := testClient(t, stub{200, `{"summary":{"totalCost":"12.50000000","currency":"USD","measure":"cost","comparedThrough":"2026-10-10","comparedCost":"11.00000000","previousComparedThrough":"2026-09-10"},
 		"series":[{"date":"2026-10-01","groups":[{"keys":["AmazonEC2"],"cost":"12.50000000","currency":"USD"}]}],
 		"breakdown":[{"keys":["AmazonEC2"],"cost":"12.50000000","percent":100}],
-		"startDate":"2026-10-01","endDate":"2026-10-31","dataThrough":"2026-10-12","includesSampleData":true}`})
+		"startDate":"2026-10-01","endDate":"2026-10-31","dataThrough":"2026-10-12","settledThrough":"2026-10-11","includesSampleData":true}`})
 
 	data, err := c.GetCostReportData(context.Background(), "ws_1", "rpt_1")
 	if err != nil {
@@ -296,6 +296,7 @@ func TestGetCostReportDataReadsTheReportsNumbers(t *testing.T) {
 	wantQuery(t, (*got)[0], "workspaceId", "ws_1")
 	if data.Summary.TotalCost == nil || *data.Summary.TotalCost != "12.50000000" || len(data.Series) != 1 ||
 		len(data.Series[0].Groups) != 1 || data.Breakdown[0].Percent != 100 || data.DataThrough == nil || !data.IncludesSampleData ||
+		data.SettledThrough == nil || *data.SettledThrough != "2026-10-11" ||
 		data.Summary.ComparedThrough == nil || *data.Summary.ComparedThrough != "2026-10-10" ||
 		data.Summary.ComparedCost == nil || *data.Summary.ComparedCost != "11.00000000" ||
 		data.Summary.PreviousComparedThrough == nil || *data.Summary.PreviousComparedThrough != "2026-09-10" {

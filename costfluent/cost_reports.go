@@ -38,8 +38,9 @@ type CostReport struct {
 	Settings  CostReportSettings `json:"settings"`
 	CreatedAt *time.Time         `json:"createdAt,omitempty"`
 	UpdatedAt *time.Time         `json:"updatedAt,omitempty"`
-	// IsDefault marks the workspace's default report: the unfiltered report every workspace is
-	// created with, listed first, which cannot be deleted. The Public API only reads it.
+	// IsDefault marks the workspace's default report, All costs: the unfiltered report every
+	// workspace is created with, listed first, which cannot be deleted and keeps its title, filter
+	// and folder. The Public API only reads it.
 	IsDefault bool `json:"isDefault"`
 	// ETag is the stored version this response carried, to send back with IfMatch. Empty from a
 	// list, which carries no versions.
@@ -271,6 +272,10 @@ type CostReportData struct {
 	// DataThrough is the latest day every connection the read covers has committed data for, the
 	// earliest of theirs, when the API knows it. A later day may still change.
 	DataThrough *string `json:"dataThrough,omitempty"`
+
+	// SettledThrough is the last day whose cost has settled, as on CostDataMeta. A bin after it is
+	// still arriving and can still change.
+	SettledThrough *string `json:"settledThrough,omitempty"`
 
 	// IncludesSampleData is true when the report reads the sample connection a new organization
 	// starts with, so part or all of its cost is synthetic sample data.

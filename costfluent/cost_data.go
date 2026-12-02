@@ -189,6 +189,11 @@ type CostDataMeta struct {
 	// earliest of theirs; nil until any of them has. A later day may still change.
 	DataThrough *string `json:"dataThrough,omitempty"`
 
+	// SettledThrough is the last day whose cost has settled: two UTC days before today, or the day
+	// before DataThrough when that lags, but never more than seven days back. A day after it is
+	// still arriving and can still change, so it is no drop in spend.
+	SettledThrough *string `json:"settledThrough,omitempty"`
+
 	// IncludesSampleData is true when the read covers the sample connection a new organization
 	// starts with, so part or all of its cost is synthetic sample data, not the organization's own.
 	IncludesSampleData bool `json:"includesSampleData"`
@@ -283,6 +288,8 @@ type CostSummary struct {
 	HistoryFloor       *string                 `json:"historyFloor,omitempty"`
 	// DataThrough is as on CostDataMeta.
 	DataThrough *string `json:"dataThrough,omitempty"`
+	// SettledThrough is as on CostDataMeta, the same day the window's daily rows name.
+	SettledThrough *string `json:"settledThrough,omitempty"`
 	// IncludesSampleData is as on CostDataMeta.
 	IncludesSampleData bool `json:"includesSampleData"`
 	// ComparedThrough is the settled day CostChange and CostChangePercent compare through when the
