@@ -769,28 +769,75 @@ func TestClientMatchesPublicAPI(t *testing.T) {
 }
 
 // unsafeID holds every character that would move a request elsewhere if a path segment carried it
-// unescaped: a slash and a dot segment change the route, a question mark starts a query that adds
-// the parameter c, and a hash cuts the rest off.
+// unescaped: a slash changes the route, a question mark starts a query that adds the parameter c,
+// and a hash cuts the rest off. An ID that is a whole dot segment cannot be escaped and is refused
+// instead, which TestClientRefusesADotSegmentPathID holds.
 const unsafeID = "a/../b?c=d#e"
 
 // Every ID a method puts in its path is escaped into one segment, so an ID from a Terraform import
-// or an assistant's tool call cannot send a request to another route or add a query parameter.
+// or an assistant's tool call cannot send a request to another route or add a query parameter. The
+// IDs after unsafeID hold dots without being a dot segment, so they are still sent.
 func TestClientEscapesEveryPathID(t *testing.T) {
 	s := loadSpec(t)
-	for _, name := range contractMethods() {
-		want := contractOps[name]
-		t.Run(name, func(t *testing.T) {
-			rec, _ := exercise(t, s, name, unsafeID, false)
-			got := rec.got[0]
-			if first := s.match(got.method, got.path); first == nil || first.method != want.Method || first.template != want.Path {
-				t.Fatalf("first request %s %s, want %s %s with the ID escaped into its segments", got.method, got.escaped, want.Method, want.Path)
+	for _, id := range []string{unsafeID, "...", "a..b", "%2E%2E"} {
+		for _, name := range contractMethods() {
+			want := contractOps[name]
+			t.Run(id+"/"+name, func(t *testing.T) {
+				rec, _ := exercise(t, s, name, id, false)
+				got := rec.got[0]
+				if first := s.match(got.method, got.path); first == nil || first.method != want.Method || first.template != want.Path {
+					t.Fatalf("first request %s %s, want %s %s with the ID escaped into its segments", got.method, got.escaped, want.Method, want.Path)
+				}
+				if strings.Contains(want.Path, "{") && !strings.Contains(got.escaped, url.PathEscape(id)) {
+					t.Fatalf("first request %s %s, want the whole ID escaped as %s", got.method, got.escaped, url.PathEscape(id))
+				}
+				if _, ok := got.query["c"]; ok {
+					t.Fatalf("first request %s %s carries the query parameter c from an ID", got.method, got.escaped)
+				}
+			})
+		}
+	}
+}
+
+// An ID that is a whole . or .. segment would send the request to the parent route, so removing a
+// team member by .. would delete the team: every method that puts an ID in its path refuses one,
+// in any position, before it sends anything.
+func TestClientRefusesADotSegmentPathID(t *testing.T) {
+	newClient := func(t *testing.T) (*Client, *recorder) {
+		t.Helper()
+		rec := &recorder{spec: loadSpec(t)}
+		srv := httptest.NewServer(rec)
+		t.Cleanup(srv.Close)
+		return NewClient(WithBaseURL(srv.URL), WithAPIKey("key"), WithWorkspace("ws-default")), rec
+	}
+	refused := func(t *testing.T, rec *recorder, err error, method string) {
+		t.Helper()
+		if err == nil {
+			t.Fatal("call succeeded, want an error refusing the dot segment")
+		}
+		if !strings.Contains(err.Error(), method+" /v1/") {
+			t.Errorf("error %q does not name the method %s and the path", err, method)
+		}
+		if len(rec.got) > 0 {
+			t.Fatalf("sent %s %s, want no request", rec.got[0].method, rec.got[0].escaped)
+		}
+	}
+	for _, id := range []string{"..", "."} {
+		for _, name := range contractMethods() {
+			want := contractOps[name]
+			if !strings.Contains(want.Path, "{") {
+				continue
 			}
-			if strings.Contains(want.Path, "{") && !strings.Contains(got.escaped, url.PathEscape(unsafeID)) {
-				t.Fatalf("first request %s %s, want the whole ID escaped as %s", got.method, got.escaped, url.PathEscape(unsafeID))
-			}
-			if _, ok := got.query["c"]; ok {
-				t.Fatalf("first request %s %s carries the query parameter c from an ID", got.method, got.escaped)
-			}
+			t.Run(id+"/"+name, func(t *testing.T) {
+				client, rec := newClient(t)
+				out := call(context.Background(), reflect.ValueOf(client).MethodByName(name), id, false)
+				err, _ := out[len(out)-1].Interface().(error)
+				refused(t, rec, err, want.Method)
+			})
+		}
+		t.Run(id+"/parent", func(t *testing.T) {
+			client, rec := newClient(t)
+			refused(t, rec, client.RemoveTeamWorkspaceAccess(context.Background(), id, "ws_1"), http.MethodDelete)
 		})
 	}
 }

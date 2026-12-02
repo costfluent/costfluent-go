@@ -14,6 +14,7 @@ func TestQueryCostData(t *testing.T) {
 		"amortizedCost":"12.50000000","currency":"EUR","dimensions":{"ServiceName":"EC2","Tag:team":"payments"}}],
 		"meta":{"startDate":"2026-09-01","endDate":"2026-09-30","granularity":"day","totalRecords":1,
 		"totalCost":"12.50000000","currency":"EUR","presentation":{"totalsByCurrency":[{"currency":"EUR","amount":"12.50000000"}]},
+		"dataThrough":"2026-09-29","settledThrough":"2026-09-28",
 		"dataVersion":"3f2a9c0d1e4b5a68","includesSampleData":true}}`})
 
 	credits, team := true, "team"
@@ -58,6 +59,9 @@ func TestQueryCostData(t *testing.T) {
 	}
 	if resp.Meta.DataVersion != "3f2a9c0d1e4b5a68" {
 		t.Errorf("meta dataVersion %q", resp.Meta.DataVersion)
+	}
+	if resp.Meta.SettledThrough == nil || *resp.Meta.SettledThrough != "2026-09-28" {
+		t.Errorf("meta settledThrough %v, want 2026-09-28", resp.Meta.SettledThrough)
 	}
 }
 
@@ -116,7 +120,7 @@ func TestGetCostSummary(t *testing.T) {
 	c, got := testClient(t, stub{200, `{"totalCost":"100.00000000","currency":"EUR","costChangePercent":-5,
 		"topServices":[{"serviceName":"EC2","cost":"60.00000000","percentage":60}],
 		"byProvider":[{"providerId":"prv_1","providerName":"AWS","providerKey":"aws","cost":"100.00000000"}],
-		"dataThrough":"2026-09-20","comparedThrough":"2026-09-19","includesSampleData":true}`})
+		"dataThrough":"2026-09-20","settledThrough":"2026-09-19","comparedThrough":"2026-09-19","includesSampleData":true}`})
 
 	summary, err := c.GetCostSummary(context.Background(), &CostFilterOptions{StartDate: "2026-09-01", EndDate: "2026-09-30"})
 	if err != nil {
@@ -126,6 +130,7 @@ func TestGetCostSummary(t *testing.T) {
 	wantQuery(t, (*got)[0], "endDate", "2026-09-30")
 	if !summary.TotalCost.Equal("100") || summary.ByProvider[0].ProviderID != "prv_1" || summary.TopServices[0].Percentage != 60 ||
 		summary.DataThrough == nil || *summary.DataThrough != "2026-09-20" || !summary.IncludesSampleData ||
+		summary.SettledThrough == nil || *summary.SettledThrough != "2026-09-19" ||
 		summary.ComparedThrough == nil || *summary.ComparedThrough != "2026-09-19" {
 		t.Fatalf("decoded %+v", summary)
 	}

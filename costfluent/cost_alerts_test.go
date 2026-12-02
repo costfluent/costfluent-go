@@ -147,6 +147,7 @@ func TestAlertThresholdTypesMatchTheContract(t *testing.T) {
 		CostAlertThresholdAbsolute, CostAlertThresholdPercentageIncrease,
 		CostAlertThresholdBudgetPercentage, CostAlertThresholdTagCoverageBelow,
 		CostAlertThresholdUnitCostAbove, CostAlertThresholdCondition,
+		CostAlertThresholdAnomaly,
 	})
 }
 

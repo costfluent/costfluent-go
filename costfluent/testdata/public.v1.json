@@ -17575,7 +17575,7 @@
           "Cost Reports"
         ],
         "summary": "Update cost report",
-        "description": "Updates a cost report configuration.\n\nNeeds a token with \u0060updateCostReport\u0060 on the workspace.",
+        "description": "Updates a cost report configuration. The workspace\u0027s default report, All costs, keeps its title, filter and folder: a new title, a filter or a folder for it is refused with 422, while its current title, clearFilter, clearFolder, range, grouping, chart and settings save.\n\nNeeds a token with \u0060updateCostReport\u0060 on the workspace.",
         "operationId": "UpdateCostReport",
         "parameters": [
           {
@@ -17617,6 +17617,16 @@
           "x-position": 1
         },
         "responses": {
+          "422": {
+            "description": "This is the workspace\u0027s All costs report, whose title, filter and folder stay as they are; nothing was changed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "200": {
             "description": "Success",
             "headers": {
@@ -17919,7 +17929,7 @@
           "Cost Reports"
         ],
         "summary": "Get cost report SQL",
-        "description": "Returns the SQL behind a report over the bucket export\u0027s FOCUS columns in one warehouse\u0027s syntax, reading \u0060FROM focus_costs\u0060, the table to replace with your own, for the window the report\u0027s data read resolves today. Amounts are summed per billing currency. A report using a setting the export cannot express, such as a segment or virtual tag, gets no SQL and names each such setting in \u0060unsupported\u0060.\n\nNeeds a token with \u0060viewCosts\u0060 on the workspace for every report, and \u0060viewCostReports\u0060 too for a report that charts a business metric.",
+        "description": "Returns the SQL behind a report over the bucket export\u0027s FOCUS columns in one warehouse\u0027s syntax, reading \u0060FROM focus_costs\u0060, the table to replace with your own, for the window the report\u0027s data read resolves today. Amounts are summed per billing currency, and a virtual tag is read from the export\u0027s \u0060x_VirtualTags\u0060 column. A report using a setting the export cannot express, such as a segment, gets no SQL and names each such setting in \u0060unsupported\u0060.\n\nNeeds a token with \u0060viewCosts\u0060 on the workspace for every report, and \u0060viewCostReports\u0060 too for a report that charts a business metric.",
         "operationId": "GetCostReportSql",
         "parameters": [
           {
@@ -19480,7 +19490,7 @@
           "Cost Data"
         ],
         "summary": "Get cost data",
-        "description": "Returns cost data grouped by up to three ordered dimensions, filtered by the supplied cost filter. A page holds up to 5,000 rows, and paging reaches 100,000 rows (page \u00D7 limit): a larger read splits its date window into shorter ranges. Each row\u0027s \u0060dimensions\u0060 object holds one value per \u0060groupBy\u0060 slot, keyed by the slot: the dimension\u0027s name with a capital first letter (\u0060ServiceName\u0060 for \u0060groupBy=serviceName\u0060), followed by a colon and the key for a tag or virtual tag (\u0060Tag:team\u0060, \u0060VirtualTag:vtag_...\u0060). An ungrouped read has an empty \u0060dimensions\u0060. The window is \u0060startDate\u0060 and \u0060endDate\u0060, or a \u0060dateInterval\u0060 such as \u0060lastMonth\u0060, resolved on the day the workspace\u0027s time zone shows now, UTC\u0027s without \u0060workspaceId\u0060; \u0060meta.startDate\u0060, \u0060meta.endDate\u0060, \u0060meta.dateInterval\u0060 and \u0060meta.timeZone\u0060 answer it. A named range ends on that day, so its last days can run past \u0060meta.dataThrough\u0060 and still change. A named range\u0027s \u0060links\u0060 send the dates it resolved to in place of \u0060dateInterval\u0060, so every page reads the first page\u0027s window.\n\nNeeds a token with \u0060viewCosts\u0060; a workspace token lists its own workspace only.",
+        "description": "Returns cost data grouped by up to three ordered dimensions, filtered by the supplied cost filter. A page holds up to 5,000 rows, and paging reaches 100,000 rows (page \u00D7 limit): a larger read splits its date window into shorter ranges. Each row\u0027s \u0060dimensions\u0060 object holds one value per \u0060groupBy\u0060 slot, keyed by the slot: the dimension\u0027s name with a capital first letter (\u0060ServiceName\u0060 for \u0060groupBy=serviceName\u0060), followed by a colon and the key for a tag or virtual tag (\u0060Tag:team\u0060, \u0060VirtualTag:vtag_...\u0060). An ungrouped read has an empty \u0060dimensions\u0060. The window is \u0060startDate\u0060 and \u0060endDate\u0060, or a \u0060dateInterval\u0060 such as \u0060lastMonth\u0060, resolved on the day the workspace\u0027s time zone shows now, UTC\u0027s without \u0060workspaceId\u0060; \u0060meta.startDate\u0060, \u0060meta.endDate\u0060, \u0060meta.dateInterval\u0060 and \u0060meta.timeZone\u0060 answer it. A named range ends on that day, so its last days can run past \u0060meta.settledThrough\u0060, whose cost is still arriving and can still change. A named range\u0027s \u0060links\u0060 send the dates it resolved to in place of \u0060dateInterval\u0060, so every page reads the first page\u0027s window.\n\nNeeds a token with \u0060viewCosts\u0060; a workspace token lists its own workspace only.",
         "operationId": "GetCostData",
         "parameters": [
           {
@@ -20325,7 +20335,7 @@
           "Cost Data"
         ],
         "summary": "Get cost summary",
-        "description": "Returns aggregated cost summary with comparisons. A service\u0027s \u0060percentage\u0060 is its share of the window\u0027s total cost; with conversion off over several currencies, of the total in its own currency. The window is \u0060startDate\u0060 and \u0060endDate\u0060, or a \u0060dateInterval\u0060 such as \u0060lastMonth\u0060, resolved on the day the workspace\u0027s time zone shows now, UTC\u0027s without \u0060workspaceId\u0060; \u0060startDate\u0060, \u0060endDate\u0060, \u0060dateInterval\u0060 and \u0060timeZone\u0060 answer it. A named range ends on that day, so its last days can run past \u0060dataThrough\u0060 and still change.\n\nNeeds a token with \u0060viewCosts\u0060; a workspace token lists its own workspace only.",
+        "description": "Returns aggregated cost summary with comparisons. A service\u0027s \u0060percentage\u0060 is its share of the window\u0027s total cost; with conversion off over several currencies, of the total in its own currency. The window is \u0060startDate\u0060 and \u0060endDate\u0060, or a \u0060dateInterval\u0060 such as \u0060lastMonth\u0060, resolved on the day the workspace\u0027s time zone shows now, UTC\u0027s without \u0060workspaceId\u0060; \u0060startDate\u0060, \u0060endDate\u0060, \u0060dateInterval\u0060 and \u0060timeZone\u0060 answer it. A named range ends on that day, so its last days can run past \u0060settledThrough\u0060, whose cost is still arriving and can still change.\n\nNeeds a token with \u0060viewCosts\u0060; a workspace token lists its own workspace only.",
         "operationId": "GetCostSummary",
         "parameters": [
           {
@@ -30790,6 +30800,7 @@
           "Slack",
           "Zoom",
           "ElevenLabs",
+          "FireworksAi",
           "Custom",
           "FocusExport"
         ],
@@ -30871,6 +30882,7 @@
           "slack",
           "zoom",
           "elevenLabs",
+          "fireworksAi",
           "custom",
           "focusExport"
         ]
@@ -36161,7 +36173,6 @@
           },
           "vatTotalInVatCurrency": {
             "type": "string",
-            "pattern": "^[A-Z]{3}$",
             "nullable": true
           },
           "vatBreakdown": {
@@ -37368,6 +37379,11 @@
             ]
           },
           "dataThrough": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "settledThrough": {
             "type": "string",
             "format": "date",
             "nullable": true
@@ -39370,6 +39386,11 @@
             "format": "date",
             "nullable": true
           },
+          "settledThrough": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
           "includesSampleData": {
             "type": "boolean"
           },
@@ -39748,6 +39769,11 @@
             "format": "date",
             "nullable": true
           },
+          "settledThrough": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
           "includesSampleData": {
             "type": "boolean"
           },
@@ -39917,7 +39943,8 @@
           "BudgetPercentage",
           "TagCoverageBelow",
           "UnitCostAbove",
-          "Condition"
+          "Condition",
+          "Anomaly"
         ],
         "x-extensible-enum": [
           "absolute",
@@ -39925,7 +39952,8 @@
           "budgetPercentage",
           "tagCoverageBelow",
           "unitCostAbove",
-          "condition"
+          "condition",
+          "anomaly"
         ]
       },
       "ComparisonPeriod": {

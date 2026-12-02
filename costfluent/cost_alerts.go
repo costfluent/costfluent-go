@@ -25,6 +25,12 @@ const (
 	// direction, an amount or a percent, and the measure, in CostAlert.Condition. The API reads it on
 	// every alert and refuses to create or switch to it until the release that writes it.
 	CostAlertThresholdCondition = "condition"
+	// CostAlertThresholdAnomaly scores each value of the alert's GroupBy on the last settled day
+	// against its own daily pattern, as anomaly detection scores a service, and fires for each value
+	// that stands out; ThresholdValue is the minimum increase over the value's usual daily cost, 0
+	// for every one. The API reads it on every alert and refuses to create or switch to it until the
+	// release that writes it.
+	CostAlertThresholdAnomaly = "anomaly"
 )
 
 // Cost alert comparison periods, for a percentageIncrease threshold
