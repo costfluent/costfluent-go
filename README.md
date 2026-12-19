@@ -332,6 +332,9 @@ func main() {
 ### Kubernetes
 - `GetKubernetesEfficiency`
 
+### BigQuery
+- `ListBigQueryJobs`, `GetBigQueryJob`
+
 ### Cost Data
 - `QueryCostData`, `GetCostSummary`, `GetCostForecast`, `ListDimensionValues`
 - `GetCostChange`, `ListCostMovers`: change investigation, which a plan without it refuses with 422
